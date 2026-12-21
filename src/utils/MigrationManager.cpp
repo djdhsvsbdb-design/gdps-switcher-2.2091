@@ -5,7 +5,7 @@
 #include <asp/fs/std.hpp>
 
 Result<> MigrationManager::setup() {
-    auto savePath = dirs::getSaveDir().toStdPath().toStdPath() / "gdpses";
+    auto savePath = dirs::getSaveDir().toStdPath() / "gdpses";
 
     std::error_code err;
     if (!std::filesystem::exists(savePath, err)) {
