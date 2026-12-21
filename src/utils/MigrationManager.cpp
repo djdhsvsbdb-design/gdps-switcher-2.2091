@@ -1,10 +1,11 @@
 #include "MigrationManager.hpp"
 #include "GDPSMain.hpp"
 
-#include <km7dev.server_api/include/ServerAPIEvents.hpp>
+#include <km7dev.server_api/ServerAPIEvents.hpp>
+#include <asp/fs/std.hpp>
 
 Result<> MigrationManager::setup() {
-    auto savePath = dirs::getSaveDir() / "gdpses";
+    auto savePath = dirs::getSaveDir().toStdPath() / "gdpses";
 
     std::error_code err;
     if (!std::filesystem::exists(savePath, err)) {
