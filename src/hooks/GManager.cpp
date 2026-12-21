@@ -1,5 +1,6 @@
 #include "GManager.hpp"
 #include "../utils/GDPSMain.hpp"
+#include <asp/fs/std.hpp>
 
 #ifdef GEODE_IS_IOS
     static constexpr const char* const gdpsesPath = "save/gdpses";
@@ -19,13 +20,13 @@ void GSGManager::setup() {
     GSGManager::Fields::m_managers.push_back(this);
 
     auto server = main->m_servers[main->m_currentServer];
-    const auto dir = geode::dirs::getSaveDir() / "gdpses" / server->saveDir;
+    const auto dir = geode::dirs::getSaveDir().toStdPath().toStdPath() / "gdpses" / server->saveDir;
 
     std::error_code err;
     if (!std::filesystem::exists(dir, err)) {
         if (err) {
             main->registerIssue(fmt::format("Failed to check if directory exists: {}", err.message()));
-            return log::error("Failed to check directory '{}', data will not save: {}", geode::utils::string::pathToString(dir), err.message());
+            return log::error("Failed to check directory '{}', data will not save: {}", dir.string(), err.message());
         }
         if (!std::filesystem::create_directory(dir, err)) {
             main->registerIssue(fmt::format("Failed to setup save file: {}", err.message()));
