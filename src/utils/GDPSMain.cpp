@@ -51,36 +51,33 @@ void GDPSMain::save() const {
         return geode::Ok();
     }
 
-    auto newSaveDirPath = Mod::get()->getSaveDir().toStdPath() / "gdpses" / saveDir;
-    auto oldSaveDirPath = Mod::get()->getSaveDir().toStdPath() / "gdpses" / server->saveDir;
+    // Save directories must be a single relative path component.
+    // This prevents a server entry from moving files outside the GDPS save root.
+    const std::filesystem::path relativeSaveDir{std::string(saveDir)};
+    if (relativeSaveDir.is_absolute() || relativeSaveDir.has_root_name()
+        || relativeSaveDir.has_parent_path()
+        || relativeSaveDir == "." || relativeSaveDir == "..") {
+        return geode::Err("Save directory must be a single folder name.");
+    }
+
+    const auto gdpsesDir = Mod::get()->getSaveDir().toStdPath() / "gdpses";
+    const auto newSaveDirPath = gdpsesDir / relativeSaveDir;
+    const auto oldSaveDirPath = gdpsesDir / server->saveDir;
 
     std::error_code err;
-    bool newDirExists = std::filesystem::exists(newSaveDirPath, err);
-    if (newDirExists) {
-        return geode::Err("Save directory {} already exists!", newSaveDirPath);
+    if (std::filesystem::exists(newSaveDirPath, err)) {
+        return geode::Err("Save directory {} already exists!", newSaveDirPath.string());
     }
     if (err) {
-        return geode::Err("Error checking exitence of save directory {}: {}", newSaveDirPath, err.message());
-    }
-
-    auto gdpsesDir = Mod::get()->getSaveDir().toStdPath() / "gdpses";
-    auto canonicalNewSaveDirPath = std::filesystem::canonical(newSaveDirPath, err);
-    if (err) {
-        return geode::Err("Error getting canonical path for save directory {}: {}", newSaveDirPath, err.message());
-    }
-
-    if (!canonicalNewSaveDirPath.string().starts_with(gdpsesDir.string())
-        || std::filesystem::equivalent(newSaveDirPath, gdpsesDir)
-    ) {
-        return geode::Err("Save directory already exists and cannot be overwritten.");
+        return geode::Err("Error checking save directory {}: {}", newSaveDirPath.string(), err.message());
     }
 
     std::filesystem::rename(oldSaveDirPath, newSaveDirPath, err);
     if (err) {
         return geode::Err("Failed to move save directory: {}", err.message());
     }
-    server->saveDir = saveDir;
 
+    server->saveDir = std::string(saveDir);
     return geode::Ok();
 }
 
